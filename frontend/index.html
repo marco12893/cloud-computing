@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101727" />
+    <title>Bot Battle Arena</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#home" aria-label="Bot Battle Arena home"><span class="brand-mark">B</span><span>BOT<span class="brand-light">ARENA</span></span></a>
+      <nav aria-label="Navigasi utama">
+        <a href="#home" data-nav="home">Beranda</a>
+        <a href="#upload" data-nav="upload">Upload Bot</a>
+        <a href="#test" data-nav="test">Test Bot</a>
+        <a href="#results" data-nav="results">Hasil & Replay</a>
+      </nav>
+      <button class="api-button" id="api-settings" type="button"><span class="status-dot"></span> API</button>
+    </header>
+
+    <main>
+      <section class="hero" id="home">
+        <div class="hero-copy">
+          <p class="eyebrow">CLOUD COMPUTING · BOT BATTLE</p>
+          <h1>Strategi kamu.<br /><span>Arena kami.</span></h1>
+          <p class="hero-description">Upload bot Python, hadapkan dengan bot referensi, lalu pelajari setiap giliran pertandingannya.</p>
+          <a class="button button-primary" href="#upload">Mulai bertanding <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="arena-art" aria-hidden="true">
+          <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+          <div class="arena-core">VS</div><div class="fighter fighter-a">A</div><div class="fighter fighter-b">B</div>
+          <span class="spark spark-one">✦</span><span class="spark spark-two">✧</span>
+        </div>
+        <div class="hero-foot"><span><i class="status-dot"></i> BATTLE SYSTEM READY</span><span>01 / BOT ARENA</span></div>
+      </section>
+
+      <section class="section" id="upload">
+        <div class="section-heading"><div><p class="eyebrow">01 — SUBMISSION</p><h2>Upload bot kamu</h2></div><p>Bot ditulis dalam Python dan perlu menyediakan <code>choose_action(...)</code>.</p></div>
+        <form id="upload-form" class="panel upload-panel">
+          <label class="field-label" for="bot-file">FILE BOT <span>.PY · MAKSIMAL 200 KB</span></label>
+          <label class="file-drop" for="bot-file" id="file-drop"><span class="upload-icon">↑</span><strong id="file-name">Pilih atau tarik file Python ke sini</strong><small id="file-help">File kamu diunggah langsung ke penyimpanan aman.</small><input id="bot-file" name="file" type="file" accept=".py,text/x-python" required /></label>
+          <div class="form-row"><label class="field-label" for="participant-id">PARTICIPANT ID <span>WAJIB · SESUAI ID YANG TERDAFTAR DI BACKEND</span><input id="participant-id" name="participantId" type="text" autocomplete="off" required placeholder="Masukkan ID peserta" /></label><label class="field-label" for="bot-name">NAMA BOT <span>OPSIONAL</span><input id="bot-name" name="botName" type="text" maxlength="40" placeholder="Contoh: Si Penyerang" /></label><button class="button button-primary" type="submit" id="upload-submit">Upload bot <span>↗</span></button></div>
+          <div class="notice" id="upload-status" role="status" aria-live="polite"></div>
+          <div id="submission-card" class="result-card hidden"></div>
+        </form>
+      </section>
+
+      <section class="section section-dark" id="test">
+        <div class="section-heading"><div><p class="eyebrow">02 — EVALUATION</p><h2>Uji strategi</h2></div><p>Pilih bot yang sudah valid dan lawan satu bot referensi.</p></div>
+        <form id="evaluation-form" class="panel">
+          <label class="field-label" for="submission-id">SUBMISSION ID</label>
+          <div class="form-row"><input id="submission-id" name="submissionId" type="text" placeholder="ID bot dengan status VALID" required /><label class="select-wrap"><span class="sr-only">Bot referensi</span><select id="opponent-id" name="opponentId"><option value="agresif">Agresif</option><option value="hati_hati">Hati-hati</option><option value="penabung">Penabung</option><option value="peniru">Peniru</option></select></label><button class="button button-primary" type="submit" id="evaluation-submit">Test bot <span>↗</span></button></div>
+          <div class="notice" id="evaluation-status" role="status" aria-live="polite"></div>
+          <div id="evaluation-card" class="result-card hidden"></div>
+        </form>
+      </section>
+
+      <section class="section" id="results">
+        <div class="section-heading"><div><p class="eyebrow">03 — MATCH REPORT</p><h2>Hasil pertandingan</h2></div><p>Masukkan evaluation ID atau buka evaluasi terakhir dari sesi ini.</p></div>
+        <form id="result-form" class="result-search"><input id="result-id" type="text" placeholder="Evaluation ID" aria-label="Evaluation ID" required /><button class="button button-outline" type="submit">Lihat hasil <span>→</span></button></form>
+        <div id="result-status" class="notice" role="status" aria-live="polite"></div>
+        <div id="result-panel" class="panel report-panel hidden"></div>
+        <div id="replay-panel" class="panel replay-panel hidden"></div>
+      </section>
+    </main>
+
+    <footer><a class="brand" href="#home"><span class="brand-mark">B</span><span>BOT<span class="brand-light">ARENA</span></span></a><span>BUILT FOR THE NEXT MOVE.</span></footer>
+
+    <dialog id="api-dialog"><form method="dialog" id="api-form"><button class="dialog-close" value="cancel" aria-label="Tutup">×</button><p class="eyebrow">KONEKSI BACKEND</p><h2>API Gateway URL</h2><p>URL disimpan di browser ini dan digunakan untuk request frontend.</p><label class="field-label" for="api-url">BASE URL<input id="api-url" type="url" placeholder="https://xxxx.execute-api.us-east-1.amazonaws.com" /></label><button class="button button-primary" id="save-api" value="save">Simpan URL <span>↗</span></button></form></dialog>
+    <script src="app.js" defer></script>
+  </body>
+</html>

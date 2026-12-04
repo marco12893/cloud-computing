@@ -1,0 +1,127 @@
+{
+  "Comment": "Runs one single-match evaluation and finalizes the trusted summary written by the Batch worker.",
+  "StartAt": "ReadEvaluation",
+  "States": {
+    "ReadEvaluation": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:getItem",
+      "Parameters": {
+        "TableName": "BotBattleEvaluationsDev",
+        "Key": { "evaluationId": { "S.$": "$.evaluationId" } },
+        "ConsistentRead": true
+      },
+      "ResultPath": "$.evaluation",
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.failure", "Next": "MarkFailed" }],
+      "Next": "EvaluationReady"
+    },
+    "EvaluationReady": {
+      "Type": "Choice",
+      "Choices": [{
+        "And": [
+          { "Variable": "$.evaluation.Item.status.S", "StringEquals": "WAITING_FOR_WORKER" },
+          { "Variable": "$.evaluation.Item.evaluationType.S", "StringEquals": "SINGLE_MATCH" },
+          { "Variable": "$.evaluation.Item.submissionId.S", "IsPresent": true },
+          { "Variable": "$.evaluation.Item.expectedMatchId.S", "IsPresent": true },
+          { "Variable": "$.evaluation.Item.expectedBotBKey.S", "IsPresent": true },
+          { "Variable": "$.evaluation.Item.objectKey.S", "IsPresent": true }
+        ],
+        "Next": "ReadSubmission"
+      }],
+      "Default": "EvaluationNotReady"
+    },
+    "ReadSubmission": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:getItem",
+      "Parameters": {
+        "TableName": "BotBattleSubmissionsDev",
+        "Key": { "submissionId": { "S.$": "$.evaluation.Item.submissionId.S" } },
+        "ConsistentRead": true
+      },
+      "ResultPath": "$.submission",
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.failure", "Next": "MarkFailed" }],
+      "Next": "SubmissionReady"
+    },
+    "SubmissionReady": {
+      "Type": "Choice",
+      "Choices": [{
+        "And": [
+          { "Variable": "$.submission.Item.bucket.S", "IsPresent": true },
+          { "Variable": "$.submission.Item.objectKey.S", "IsPresent": true }
+        ],
+        "Next": "RunMatch"
+      }],
+      "Default": "SubmissionNotReady"
+    },
+    "RunMatch": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::batch:submitJob.sync",
+      "Parameters": {
+        "JobName.$": "States.Format('bot-battle-{}', $.evaluation.Item.expectedMatchId.S)",
+        "JobQueue": "bot-battle-queue",
+        "JobDefinition": "bot-battle-jobdef",
+        "RetryStrategy": { "Attempts": 1 },
+        "ContainerOverrides": {
+          "Environment": [
+            { "Name": "MATCH_ID", "Value.$": "$.evaluation.Item.expectedMatchId.S" },
+            { "Name": "BOT_BUCKET", "Value.$": "$.submission.Item.bucket.S" },
+            { "Name": "BOT_A_KEY", "Value.$": "$.evaluation.Item.objectKey.S" },
+            { "Name": "BOT_B_KEY", "Value.$": "$.evaluation.Item.expectedBotBKey.S" },
+            { "Name": "OUTPUT_PREFIX", "Value.$": "States.Format('matches/{}', $.evaluation.Item.expectedMatchId.S)" }
+          ]
+        }
+      },
+      "ResultPath": "$.batch",
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.failure", "Next": "MarkFailed" }],
+      "Next": "FinalizeCompleted"
+    },
+    "FinalizeCompleted": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "BotBattleFinalizeEvaluationDev",
+        "Payload": { "evaluationId.$": "$.evaluationId" }
+      },
+      "ResultPath": "$.finalized",
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.failure", "Next": "MarkFailed" }],
+      "End": true
+    },
+    "EvaluationNotReady": {
+      "Type": "Pass",
+      "Result": { "Error": "EvaluationNotReady", "Cause": "Required evaluation fields are missing or the evaluation is not waiting for a single match." },
+      "ResultPath": "$.failure",
+      "Next": "MarkFailed"
+    },
+    "SubmissionNotReady": {
+      "Type": "Pass",
+      "Result": { "Error": "SubmissionNotReady", "Cause": "Submission item or required bucket/objectKey fields are missing." },
+      "ResultPath": "$.failure",
+      "Next": "MarkFailed"
+    },
+    "MarkFailed": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:updateItem",
+      "Parameters": {
+        "TableName": "BotBattleEvaluationsDev",
+        "Key": { "evaluationId": { "S.$": "$.evaluationId" } },
+        "UpdateExpression": "SET #status = :failed, failureReason = :reason, failedAt = :failedAt",
+        "ConditionExpression": "attribute_exists(evaluationId) AND #status = :waiting AND #type = :singleMatch",
+        "ExpressionAttributeNames": { "#status": "status", "#type": "evaluationType" },
+        "ExpressionAttributeValues": {
+          ":failed": { "S": "FAILED" },
+          ":waiting": { "S": "WAITING_FOR_WORKER" },
+          ":singleMatch": { "S": "SINGLE_MATCH" },
+          ":reason": { "S.$": "States.JsonToString($.failure)" },
+          ":failedAt": { "S.$": "$$.State.EnteredTime" }
+        }
+      },
+      "ResultPath": "$.failureUpdate",
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.failureUpdateError", "Next": "FailWorkflow" }],
+      "Next": "FailWorkflow"
+    },
+    "FailWorkflow": {
+      "Type": "Fail",
+      "Error": "BotBattleEvaluationFailed",
+      "Cause": "Evaluation failed. Inspect the state-machine execution and Batch logs."
+    }
+  }
+}
