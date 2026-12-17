@@ -2,7 +2,6 @@ const API_DEFAULT = "https://a7i8ukzry9.execute-api.us-east-1.amazonaws.com";
 const API_KEY = "bot-arena-api-url";
 const EVAL_KEY = "bot-arena-last-evaluation";
 const SUBMISSION_KEY = "bot-arena-last-submission";
-const PARTICIPANT_KEY = "bot-arena-participant-id";
 const $ = (selector) => document.querySelector(selector);
 const apiDialog = $("#api-dialog");
 
@@ -12,6 +11,16 @@ function apiBase() {
 
 async function request(path, options = {}) {
   let response;
+  // Only the protected v2 submission endpoints require the Cognito JWT.
+  // No Authorization header is sent to S3 presigned URLs or legacy endpoints.
+  if (path === "/v2/submissions" || path.startsWith("/v2/submissions/")) {
+    const token = window.BotArenaAuth?.getAccessToken?.();
+    if (!token) throw new Error("Sesi Cognito tidak ada atau sudah kedaluwarsa. Login ulang pada bagian Akun.");
+    options = {
+      ...options,
+      headers: { ...options.headers, Authorization: `Bearer ${token}` }
+    };
+  }
   try {
     response = await fetch(`${apiBase()}${path}`, options);
   } catch (error) {
@@ -75,8 +84,8 @@ function uploadResponseUrl(data) {
 }
 
 function saveSubmission(data, submissionId) {
-  const saved = { ...data, submissionId };
-  localStorage.setItem(SUBMISSION_KEY, JSON.stringify(saved));
+  // Keep only the ID in this tab. Never persist a presigned S3 upload URL.
+  sessionStorage.setItem(SUBMISSION_KEY, submissionId);
   $("#submission-id").value = submissionId;
 }
 
@@ -100,25 +109,26 @@ $("#bot-file").addEventListener("change", (event) => {
 $("#upload-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const button = $("#upload-submit"), status = $("#upload-status"), card = $("#submission-card"), file = $("#bot-file").files[0];
-  const participantId = $("#participant-id").value.trim();
   card.classList.add("hidden");
-  if (!participantId) return showNotice(status, "Masukkan Participant ID yang terdaftar di backend.", "error");
   if (!file || !file.name.toLowerCase().endsWith(".py")) return showNotice(status, "Pilih file dengan ekstensi .py.", "error");
   if (file.size > 200 * 1024) return showNotice(status, "Ukuran file melebihi batas worker, yaitu 200 KB.", "error");
   setBusy(button, true, "Menyiapkan upload…");
   try {
     showNotice(status, "Membuat submission dan meminta URL upload…");
-    const created = await request("/submissions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ participantId, fileName: file.name, fileSize: file.size, contentType: "text/x-python", botName: $("#bot-name").value.trim() || undefined }) });
-    localStorage.setItem(PARTICIPANT_KEY, participantId);
+    const created = await request("/v2/submissions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fileName: file.name, fileSize: file.size, botName: $("#bot-name").value.trim() }) });
     const submissionId = idOf(created, "submissionId", "id") || idOf(created.data, "submissionId", "id");
     const uploadUrl = uploadResponseUrl(created);
-    if (!submissionId || !uploadUrl) throw new Error("Respons POST /submissions belum memiliki submissionId dan uploadUrl/presignedUrl. Cocokkan nama field pada backend.");
+    if (!submissionId || !uploadUrl) throw new Error("Respons POST /v2/submissions belum memiliki submissionId dan uploadUrl/presignedUrl. Cocokkan nama field pada backend.");
     showNotice(status, "Mengunggah file bot ke S3…");
-    const upload = await fetch(uploadUrl, { method: "PUT", headers: { "Content-Type": firstValue(created, "uploadContentType", "contentType") || "text/x-python" }, body: file });
+    const uploadHeaders = created.uploadHeaders || {
+      "Content-Type": firstValue(created, "uploadContentType", "contentType") || "text/x-python",
+      "If-None-Match": "*"
+    };
+    const upload = await fetch(uploadUrl, { method: "PUT", headers: uploadHeaders, body: file });
     if (!upload.ok) throw new Error(`Upload ke S3 gagal (HTTP ${upload.status}); periksa konfigurasi CORS bucket dan Content-Type presigned URL.`);
     saveSubmission(created, submissionId);
     showNotice(status, "File tersimpan. Memeriksa validasi bot…");
-    const final = await pollFor(`/submissions/${encodeURIComponent(submissionId)}`, (state) => ["VALID", "INVALID"].includes(state), { statusNode: status, label: "Validasi" });
+    const final = await pollFor(`/v2/submissions/${encodeURIComponent(submissionId)}`, (state) => ["VALID", "INVALID"].includes(state), { statusNode: status, label: "Validasi" });
     const state = String(firstValue(final, "status", "state") || "UNKNOWN").toUpperCase();
     showNotice(status, state === "VALID" ? "Bot valid dan siap diuji." : `Validasi selesai: ${state}.`, state === "VALID" ? "success" : "error");
     showCard(card, `<strong>${escapeHtml(state)}</strong><br>Submission ID: <code>${escapeHtml(submissionId)}</code><br>${escapeHtml(firstValue(final, "message", "validationMessage", "errorMessage") || "Simpan ID ini untuk menjalankan evaluasi.")}`);
@@ -197,13 +207,12 @@ async function loadReplay(evaluationId, evaluation, report, target) {
 }
 
 window.addEventListener("DOMContentLoaded", () => {
-  $("#participant-id").value = localStorage.getItem(PARTICIPANT_KEY) || "";
   const lastEvaluation = localStorage.getItem(EVAL_KEY);
   if (lastEvaluation) $("#result-id").value = lastEvaluation;
-  try {
-    const lastSubmission = JSON.parse(localStorage.getItem(SUBMISSION_KEY) || "null");
-    if (lastSubmission?.submissionId) $("#submission-id").value = lastSubmission.submissionId;
-  } catch { /* ignore invalid browser storage */ }
+  const lastSubmissionId = sessionStorage.getItem(SUBMISSION_KEY);
+  if (/^sub-[a-f0-9]{32}$/.test(lastSubmissionId || "")) {
+    $("#submission-id").value = lastSubmissionId;
+  }
   const sections = [...document.querySelectorAll("main > section[id]")];
   const observer = new IntersectionObserver((entries) => entries.forEach((entry) => { if (entry.isIntersecting) document.querySelectorAll("[data-nav]").forEach((link) => link.classList.toggle("active", link.dataset.nav === entry.target.id)); }), { rootMargin: "-25% 0px -65% 0px" });
   sections.forEach((section) => observer.observe(section));

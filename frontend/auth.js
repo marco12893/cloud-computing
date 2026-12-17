@@ -158,9 +158,11 @@
   }
   function logout() {
     clearTokens();
+    sessionStorage.removeItem('bot-arena-last-submission');
     sessionStorage.removeItem(LOGIN_STATE_KEY);
     sessionStorage.removeItem(VERIFIER_KEY);
     sessionStorage.removeItem(REDIRECT_KEY);
+    if (document.querySelector('#submission-id')) document.querySelector('#submission-id').value = '';
     userLabel.textContent = 'Belum login';
     setStatus('Sesi lokal dihapus. Untuk berpindah akun, sesi Cognito Hosted Login mungkin masih aktif.');
     updateUI();
