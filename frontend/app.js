@@ -11,9 +11,8 @@ function apiBase() {
 
 async function request(path, options = {}) {
   let response;
-  // Only the protected v2 submission endpoints require the Cognito JWT.
-  // No Authorization header is sent to S3 presigned URLs or legacy endpoints.
-  if (path === "/v2/submissions" || path.startsWith("/v2/submissions/")) {
+  // Protected v2 endpoints use a Cognito access token. Never send this to S3.
+  if (path.startsWith("/v2/submissions") || path.startsWith("/v2/evaluations")) {
     const token = window.BotArenaAuth?.getAccessToken?.();
     if (!token) throw new Error("Sesi Cognito tidak ada atau sudah kedaluwarsa. Login ulang pada bagian Akun.");
     options = {
@@ -72,7 +71,7 @@ async function pollFor(path, done, { interval = 2500, timeout = 180000, statusNo
     const data = await request(path);
     const status = String(firstValue(data, "status", "state") || "").toUpperCase();
     if (done(status, data)) return data;
-    if (["FAILED", "INVALID", "CANCELLED", "CANCELED"].includes(status)) return data;
+    if (["FAILED", "START_FAILED", "INVALID", "CANCELLED", "CANCELED"].includes(status)) return data;
     showNotice(statusNode, `${label} · ${status || "sedang diproses"} · pemeriksaan berikutnya dalam 2,5 detik`);
     await sleep(interval);
   }
@@ -140,16 +139,17 @@ $("#evaluation-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const button = $("#evaluation-submit"), status = $("#evaluation-status"), card = $("#evaluation-card"), submissionId = $("#submission-id").value.trim();
   card.classList.add("hidden");
+  if (!/^sub-[a-f0-9]{32}$/.test(submissionId)) return showNotice(status, "Upload bot terlebih dahulu dan pastikan sudah VALID.", "error");
   setBusy(button, true, "Menjalankan…");
   try {
     showNotice(status, "Membuat evaluasi…");
-    const created = await request("/evaluations", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ submissionId, opponentId: $("#opponent-id").value }) });
+    const created = await request("/v2/evaluations", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ submissionId }) });
     const evaluationId = idOf(created, "evaluationId", "id") || idOf(created.data, "evaluationId", "id");
-    if (!evaluationId) throw new Error("Respons POST /evaluations belum memuat evaluationId.");
-    localStorage.setItem(EVAL_KEY, evaluationId);
+    if (!evaluationId) throw new Error("Respons POST /v2/evaluations belum memuat evaluationId.");
+    sessionStorage.setItem(EVAL_KEY, evaluationId);
     $("#result-id").value = evaluationId;
     showNotice(status, "Evaluasi dibuat; menunggu workflow dan worker…");
-    const final = await pollFor(`/evaluations/${encodeURIComponent(evaluationId)}`, (state) => ["COMPLETED", "FAILED"].includes(state), { statusNode: status, label: "Evaluasi" });
+    const final = await pollFor(`/v2/evaluations/${encodeURIComponent(evaluationId)}`, (state) => ["COMPLETED", "FAILED", "START_FAILED"].includes(state), { statusNode: status, label: "Evaluasi" });
     const state = String(firstValue(final, "status", "state") || "UNKNOWN").toUpperCase();
     showNotice(status, state === "COMPLETED" ? "Pertandingan selesai." : `Evaluasi berakhir dengan status ${state}.`, state === "COMPLETED" ? "success" : "error");
     showCard(card, `<strong>${escapeHtml(state)}</strong><br>Evaluation ID: <code>${escapeHtml(evaluationId)}</code><br><a href="#results">Lihat hasil dan replay ↓</a>`);
@@ -169,9 +169,13 @@ async function loadResults(evaluationId) {
   panel.classList.add("hidden"); replayPanel.classList.add("hidden");
   showNotice(status, "Memuat laporan evaluasi…");
   try {
-    const report = await request(`/evaluations/${encodeURIComponent(evaluationId)}`);
+    const report = await request(`/v2/evaluations/${encodeURIComponent(evaluationId)}`);
     const data = report.evaluation || report.result || report;
     const state = String(firstValue(data, "status", "state") || "UNKNOWN").toUpperCase();
+    if (state !== "COMPLETED") {
+      showNotice(status, state === "FAILED" || state === "START_FAILED" ? `Evaluasi gagal (${state}).` : `Evaluasi masih diproses (${state}).`, state === "FAILED" || state === "START_FAILED" ? "error" : "");
+      return;
+    }
     const summary = data.summary || data.report || data;
     const botA = summary.botA || summary.bot_a || {};
     const botB = summary.botB || summary.bot_b || {};
@@ -182,7 +186,9 @@ async function loadResults(evaluationId) {
     panel.innerHTML = `<div class="report-top"><div><span class="eyebrow">EVALUATION ${escapeHtml(evaluationId)}</span><h3>${escapeHtml(firstValue(summary, "winnerName", "result", "outcome") || "Hasil pertandingan")}</h3><span class="report-details">${escapeHtml(botA.name || "Bot kamu")} vs ${escapeHtml(botB.name || data.opponentId || "Bot referensi")}</span></div><span class="badge ${state === "FAILED" ? "failed" : ""}">${escapeHtml(state)}</span></div><div class="metric-grid">${metric("WIN / LOSS / DRAW", firstValue(summary, "winLossDraw") || userResult)}${metric("TOTAL POINTS", points)}${metric("LIFE DIFFERENCE", lifeDifference)}${metric("TURNS", firstValue(summary, "turns", "totalTurns"))}</div><div class="report-details">Match ID: ${escapeHtml(firstValue(summary, "matchId", "match_id") || data.matchId || "—")} · Bot A: ${escapeHtml(botA.name || "—")} (${escapeHtml(botA.livesLeft ?? botA.lives_left ?? "—")} lives) · Bot B: ${escapeHtml(botB.name || "—")} (${escapeHtml(botB.livesLeft ?? botB.lives_left ?? "—")} lives)</div>`;
     panel.classList.remove("hidden");
     showNotice(status, state === "COMPLETED" ? "Laporan berhasil dimuat." : `Status saat ini: ${state}.`, state === "COMPLETED" ? "success" : "");
-    await loadReplay(evaluationId, data, summary, replayPanel);
+    // Secure replay endpoint does not exist yet. Do not call unprotected legacy routes.
+    replayPanel.innerHTML = '<h3>Replay</h3><p class="empty-state">Replay tersedia di penyimpanan worker tetapi API replay dengan pemeriksaan kepemilikan belum dibuat.</p>';
+    replayPanel.classList.remove("hidden");
   } catch (error) { showNotice(status, error.message, "error"); }
 }
 
@@ -207,7 +213,7 @@ async function loadReplay(evaluationId, evaluation, report, target) {
 }
 
 window.addEventListener("DOMContentLoaded", () => {
-  const lastEvaluation = localStorage.getItem(EVAL_KEY);
+  const lastEvaluation = sessionStorage.getItem(EVAL_KEY);
   if (lastEvaluation) $("#result-id").value = lastEvaluation;
   const lastSubmissionId = sessionStorage.getItem(SUBMISSION_KEY);
   if (/^sub-[a-f0-9]{32}$/.test(lastSubmissionId || "")) {
