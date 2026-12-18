@@ -256,7 +256,7 @@ function renderBots(){
   if(!items.length){byId('bots-grid').innerHTML=`<div class="card md:col-span-2 text-center py-12"><div class="text-4xl mb-3">🤖</div><p class="font-semibold">${bots.length?'Tidak ada bot pada filter ini.':'Belum ada bot.'}</p><p class="text-on-surface-variant text-sm mt-2">${bots.length?'Coba filter lainnya.':'Mulai dengan menulis atau mengunggah bot Python.'}</p><a class="btn-main inline-block mt-5" href="?page=upload">Buat Bot</a></div>`;return;}
   byId('bots-grid').innerHTML=items.map(bot=>{
     const name=bot.botName || 'Python Bot'; const s=bot.status||'UNKNOWN';
-    return `<article class="card flex flex-col justify-between gap-4"><header class="flex items-start justify-between gap-3"><div class="min-w-0"><h2 class="text-lg font-bold truncate" title="${escapeHtml(name)}">${escapeHtml(name)}</h2><p class="meta mt-2">Python bot · ${escapeHtml(niceDate(bot.createdAt))}</p></div><span class="status-tag status-${statusKind(s)}">${escapeHtml(s)}</span></header><div class="bg-surface-dim rounded-lg p-3 grid grid-cols-2 gap-3"><div><span class="meta block">Diupload</span><span class="text-xs">${escapeHtml(niceDate(bot.createdAt))}</span></div><div><span class="meta block">Status Submission</span><span class="text-xs text-primary">${s==='VALID'?'Siap digunakan':escapeHtml(s)}</span></div></div><footer class="border-t border-outline-variant pt-3 flex gap-2"><a class="btn-main text-center flex-1" href="?page=detail">Lihat Detail</a></footer></article>`;
+    return `<article class="card flex flex-col justify-between gap-4"><header class="flex items-start justify-between gap-3"><div class="min-w-0"><h2 class="text-lg font-bold truncate" title="${escapeHtml(name)}">${escapeHtml(name)}</h2><p class="meta mt-2">Python bot · ${escapeHtml(niceDate(bot.createdAt))}</p></div><span class="status-tag status-${statusKind(s)}">${escapeHtml(s)}</span></header><div class="bg-surface-dim rounded-lg p-3 grid grid-cols-2 gap-3"><div><span class="meta block">Diupload</span><span class="text-xs">${escapeHtml(niceDate(bot.createdAt))}</span></div><div><span class="meta block">Status Submission</span><span class="text-xs text-primary">${s==='VALID'?'Siap digunakan':escapeHtml(s)}</span></div></div><footer class="border-t border-outline-variant pt-3 flex gap-2"><a class="btn-main text-center flex-1" href="?page=detail">Lihat Detail</a><button type="button" class="delete-bot-button" data-delete-bot="${escapeHtml(bot.submissionId)}" data-bot-name="${escapeHtml(name)}" title="Hapus bot (belum tersedia)" aria-label="Hapus ${escapeHtml(name)}"><span class="material-symbols-outlined" aria-hidden="true">delete</span></button></footer></article>`;
   }).join('');
 }
 async function loadBots() {
@@ -293,6 +293,24 @@ function setup(){
   drop.addEventListener('dragleave',()=>drop.classList.remove('border-primary'));
   drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('border-primary');loadFile(e.dataTransfer.files[0]);});
   byId('upload-form').addEventListener('submit',submitCode);
+  // Keep the Stitch delete control visible, but do not perform fake client-only deletion.
+  byId('bots-grid').addEventListener('click', e => {
+    const button = e.target.closest('[data-delete-bot]');
+    if (!button) return;
+    const name = button.dataset.botName || 'bot ini';
+    byId('delete-dialog-body').textContent = `Penghapusan "${name}" belum tersedia. Bot tetap tersimpan dan tidak akan diubah.`;
+    byId('delete-unavailable-dialog').hidden = false;
+    byId('close-delete-dialog').focus();
+  });
+  byId('close-delete-dialog').addEventListener('click', () => {
+    byId('delete-unavailable-dialog').hidden = true;
+  });
+  byId('delete-unavailable-dialog').addEventListener('click', e => {
+    if (e.target === e.currentTarget) e.currentTarget.hidden = true;
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !byId('delete-unavailable-dialog').hidden) byId('delete-unavailable-dialog').hidden = true;
+  });
   byId('refresh-bots').addEventListener('click',loadBots);
   byId('bot-filters').addEventListener('click',e=>{const button=e.target.closest('[data-filter]');if(button){botFilter=button.dataset.filter;renderBots();}});
   window.addEventListener('botarena:logout',()=>{sessionStorage.removeItem(AUTO_EVAL_KEY);byId('evaluation-report').hidden=true;++activeLoad;bots=[];renderBots();byId('bots-status').textContent='Sesi lokal sudah keluar.';hideNotice('upload-result');});

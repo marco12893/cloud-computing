@@ -107,7 +107,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     [hidden] { display: none !important; }
   </style>
 <style>
-[hidden],.hidden{display:none!important} body{min-height:100vh!important} aside{min-height:100vh!important}
+[hidden]{display:none!important} body{min-height:100vh!important} aside{min-height:100vh!important}
 button:disabled{opacity:.55;cursor:not-allowed} .focusable:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid #C9F36A;outline-offset:2px}
 .code-editor{tab-size:4;min-height:410px;white-space:pre;overflow:auto;line-height:1.6;font-size:13px;font-family:"DM Mono",ui-monospace,monospace}
 .code-editor:focus{outline:1px solid #C9F36A}.notice-error{color:#FFDAD7;background:#68000A;border:1px solid #FF8982}.notice-success{color:#C5FFC9;background:#003915;border:1px solid #4AE176}.notice-info{background:#203245;border:1px solid #575E71;color:#EDF0FF}
@@ -115,7 +115,7 @@ button:disabled{opacity:.55;cursor:not-allowed} .focusable:focus-visible,a:focus
 .btn-main{background:#C9F36A;color:#151F00;font-weight:700;border-radius:12px;padding:11px 18px}.btn-alt{background:#203245;color:#EDF0FF;border:1px solid #293041;border-radius:12px;padding:10px 15px}.btn-main:hover:not(:disabled){background:#D8FF80}.btn-alt:hover:not(:disabled){border-color:#C9F36A}
 .card{background:#172235;border:1px solid #293041;border-radius:16px;padding:22px}.meta{font:12px "DM Mono",monospace;color:#A4ABC0}.status-tag{padding:4px 10px;border-radius:999px;font-weight:700;font-size:12px;background:#203245;color:#EDF0FF}.status-valid{background:#003915;color:#C5FFC9}.status-invalid{background:#68000A;color:#FFDAD7}.status-pending{background:#472A00;color:#FFDDB8}
 .filter-active{background:#C9F36A!important;color:#151F00!important}.dialog-backdrop{position:fixed;inset:0;background:#000a;z-index:90;display:flex;align-items:center;justify-content:center;padding:20px}
-.editor-hint{font-size:12px;color:#A4ABC0} .kbd{background:#0D1321;border:1px solid #293041;border-radius:5px;padding:2px 5px;font:12px monospace}
+.delete-bot-button{display:inline-flex;align-items:center;justify-content:center;width:43px;min-width:43px;border-radius:12px;border:1px solid #FF8982;color:#FF8982;background:#68000A66}.delete-bot-button:hover{background:#68000A} .editor-hint{font-size:12px;color:#A4ABC0} .kbd{background:#0D1321;border:1px solid #293041;border-radius:5px;padding:2px 5px;font:12px monospace}
 @media(max-width:700px){.code-editor{min-height:340px}.card{padding:16px}}
 </style></head><body class="bg-background text-on-background font-body min-h-screen flex flex-col lg:flex-row">
 <aside class="w-64 shrink-0 bg-surface border-r border-outline-variant hidden lg:flex flex-col justify-between p-gutter-lg">
@@ -134,4 +134,13 @@ button:disabled{opacity:.55;cursor:not-allowed} .focusable:focus-visible,a:focus
 <section id="view-detail" hidden class="space-y-4"><h1 class="text-3xl font-bold">Detail Bot</h1><div class="card"><span class="status-tag">Belum dibuat</span><p class="text-on-surface-variant mt-3">Halaman detail bot akan dikembangkan pada tahap berikutnya.</p><a href="?page=bots" class="btn-alt inline-block mt-4">← My Bots</a></div></section>
 <section id="view-dashboard" hidden class="space-y-4"><h1 class="text-3xl font-bold">Dashboard</h1><div class="card"><span class="status-tag">Belum dibuat</span><p class="text-on-surface-variant mt-3">Halaman Dashboard masih berupa placeholder.</p></div></section>
 <section id="view-tournament" hidden class="space-y-4"><h1 class="text-3xl font-bold">Tournament</h1><div class="card"><span class="status-tag">Belum dibuat</span><p class="text-on-surface-variant mt-3">Halaman Tournament masih berupa placeholder.</p></div></section>
-</main><script src="config.js" defer></script><script src="auth.js" defer></script><script src="app.js" defer></script></body></html>
+</main>
+<div id="delete-unavailable-dialog" hidden class="dialog-backdrop" role="dialog" aria-modal="true" aria-labelledby="delete-dialog-heading">
+  <div class="card w-full max-w-md" style="box-shadow:0 20px 80px #0008">
+    <h2 id="delete-dialog-heading" class="text-xl font-bold">Hapus Bot</h2>
+    <p class="text-on-surface-variant mt-3" id="delete-dialog-body">Fitur hapus bot belum tersedia. Data bot tidak akan diubah.</p>
+    <p class="text-sm text-on-surface-variant mt-3">Agar aman, penghapusan harus melalui API backend dengan pemeriksaan kepemilikan Cognito. Menghapus kartu dari layar saja tidak menghapus bot di DynamoDB maupun S3.</p>
+    <div class="flex justify-end mt-5"><button type="button" id="close-delete-dialog" class="btn-main">Mengerti</button></div>
+  </div>
+</div>
+<script src="config.js" defer></script><script src="auth.js" defer></script><script src="app.js" defer></script></body></html>
