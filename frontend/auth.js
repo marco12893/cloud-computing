@@ -82,7 +82,7 @@
       params.set('response_type', 'code');
       params.set('client_id', config.clientId);
       params.set('redirect_uri', config.redirectUri);
-      params.set('scope', 'openid email profile');
+      params.set('scope', config.scope || 'openid email profile');
       params.set('state', state);
       params.set('code_challenge_method', 'S256');
       params.set('code_challenge', await challenge(verifier));
@@ -168,6 +168,7 @@
     userLabel.textContent = 'Belum login';
     setStatus('Sesi lokal dihapus. Untuk berpindah akun, sesi Cognito Hosted Login mungkin masih aktif.');
     updateUI();
+    window.dispatchEvent(new Event('botarena:logout'));
   }
   loginButton.addEventListener('click', login);
   logoutButton.addEventListener('click', logout);

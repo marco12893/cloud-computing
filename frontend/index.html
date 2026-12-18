@@ -1,29 +1,137 @@
-<!doctype html>
-<html lang="id">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="theme-color" content="#101727" />
-  <title>Bot Battle Arena · Cognito Login</title>
-  <link rel="stylesheet" href="styles.css" />
-</head>
-<body>
-  <header class="topbar">
-    <a class="brand" href="#home" aria-label="Bot Battle Arena home"><span class="brand-mark">B</span><span>BOT<span class="brand-light">ARENA</span></span></a>
-    <nav aria-label="Navigasi utama"><a href="#home" data-nav="home">Beranda</a><a href="#auth" data-nav="auth">Akun</a><a href="#upload" data-nav="upload">Upload Bot</a><a href="#test" data-nav="test">Test Bot</a><a href="#results" data-nav="results">Hasil & Replay</a></nav>
-    <button class="api-button" id="api-settings" type="button"><span class="status-dot"></span> API</button>
-  </header>
-  <main>
-    <section class="hero" id="home"><div class="hero-copy"><p class="eyebrow">CLOUD COMPUTING · BOT BATTLE</p><h1>Strategi kamu.<br /><span>Arena kami.</span></h1><p class="hero-description">Upload bot Python, hadapkan dengan bot referensi, lalu pelajari setiap giliran pertandingannya.</p><a class="button button-primary" href="#auth">Mulai dengan login <span aria-hidden="true">↗</span></a></div><div class="arena-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="arena-core">VS</div><div class="fighter fighter-a">A</div><div class="fighter fighter-b">B</div><span class="spark spark-one">✦</span><span class="spark spark-two">✧</span></div><div class="hero-foot"><span><i class="status-dot"></i> BATTLE SYSTEM READY</span><span>01 / BOT ARENA</span></div></section>
-    <section class="section" id="auth"><div class="section-heading"><div><p class="eyebrow">00 — AUTHENTICATION</p><h2>Login peserta</h2></div><p>Gunakan Cognito Managed Login. Login Cognito untuk mengunggah bot atas nama akunmu. Evaluasi lama masih dalam pengembangan keamanan.</p></div><div class="panel auth-panel"><div><span class="eyebrow">STATUS AKUN</span><h3 id="auth-user">Belum login</h3><p class="auth-description" id="auth-details">Login untuk menguji endpoint GET /auth/me.</p></div><div class="auth-actions"><button class="button button-primary" type="button" id="login-button">Login dengan Cognito ↗</button><button class="button button-outline hidden" type="button" id="logout-button">Logout lokal</button><button class="button button-outline" type="button" id="test-auth-button" disabled>Test /auth/me →</button></div><div class="notice" id="auth-status" role="status" aria-live="polite"></div></div></section>
-    <section class="section" id="upload"><div class="section-heading"><div><p class="eyebrow">01 — SUBMISSION</p><h2>Upload bot kamu</h2></div><p>Bot ditulis dalam Python dan perlu menyediakan <code>choose_action(...)</code>.</p></div><form id="upload-form" class="panel upload-panel"><label class="field-label" for="bot-file">FILE BOT <span>.PY · MAKSIMAL 200 KB</span></label><label class="file-drop" for="bot-file" id="file-drop"><span class="upload-icon">↑</span><strong id="file-name">Pilih atau tarik file Python ke sini</strong><small id="file-help">File kamu diunggah langsung ke penyimpanan aman.</small><input id="bot-file" name="file" type="file" accept=".py,text/x-python" required /></label><div class="form-row"><label class="field-label" for="bot-name">NAMA BOT <span>OPSIONAL</span><input id="bot-name" name="botName" type="text" maxlength="40" placeholder="Contoh: Si Penyerang" /></label><button class="button button-primary" type="submit" id="upload-submit">Upload bot <span>↗</span></button></div><div class="notice" id="upload-status" role="status" aria-live="polite"></div><div id="submission-card" class="result-card hidden"></div></form></section>
-    <section class="section section-dark" id="test"><div class="section-heading"><div><p class="eyebrow">02 — EVALUATION</p><h2>Uji strategi</h2></div><p>Uji bot valid terhadap bot referensi yang dikonfigurasi backend.</p></div><form id="evaluation-form" class="panel"><label class="field-label" for="submission-id">BOT TERAKHIR DIUPLOAD <span>TERISI OTOMATIS</span></label><div class="form-row"><input id="submission-id" name="submissionId" type="text" placeholder="Upload bot lebih dahulu" readonly required /><button class="button button-primary" type="submit" id="evaluation-submit">Test bot <span>↗</span></button></div><div class="notice" id="evaluation-status" role="status" aria-live="polite"></div><div id="evaluation-card" class="result-card hidden"></div></form></section>
-    <section class="section" id="results"><div class="section-heading"><div><p class="eyebrow">03 — MATCH REPORT</p><h2>Hasil pertandingan</h2></div><p>Hasil evaluasi terakhir dari sesi login ini. Tidak perlu mengetik Evaluation ID.</p></div><form id="result-form" class="result-search"><input id="result-id" type="text" placeholder="Belum ada evaluasi" aria-label="Evaluation ID" readonly required /><button class="button button-outline" type="submit">Lihat hasil <span>→</span></button></form><div id="result-status" class="notice" role="status" aria-live="polite"></div><div id="result-panel" class="panel report-panel hidden"></div><div id="replay-panel" class="panel replay-panel hidden"></div></section>
-  </main>
-  <footer><a class="brand" href="#home"><span class="brand-mark">B</span><span>BOT<span class="brand-light">ARENA</span></span></a><span>BUILT FOR THE NEXT MOVE.</span></footer>
-  <dialog id="api-dialog"><form method="dialog" id="api-form"><button class="dialog-close" value="cancel" aria-label="Tutup">×</button><p class="eyebrow">KONEKSI BACKEND</p><h2>API Gateway URL</h2><p>URL disimpan di browser ini dan digunakan untuk request frontend.</p><label class="field-label" for="api-url">BASE URL<input id="api-url" type="url" placeholder="https://xxxx.execute-api.us-east-1.amazonaws.com" /></label><button class="button button-primary" id="save-api" value="save">Simpan URL <span>↗</span></button></form></dialog>
-  <script src="config.js" defer></script>
-  <script src="auth.js" defer></script>
-  <script src="app.js" defer></script>
-</body>
-</html>
+<!doctype html><html lang="id"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Upload Bot — Bot Battle Arena</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#101727',
+        'on-background': '#EDF0FF',
+        'surface': '#172235',
+        'surface-elevated': '#203245',
+        'surface-dim': '#0D1321',
+        'on-surface': '#EDF0FF',
+        'on-surface-variant': '#A4ABC0',
+        'primary': '#C9F36A',
+        'on-primary': '#151F00',
+        'primary-container': '#263500',
+        'on-primary-container': '#D8FF80',
+        'secondary': '#A99AFF',
+        'on-secondary': '#1A0063',
+        'secondary-container': '#301C7E',
+        'on-secondary-container': '#E5DEFF',
+        'outline': '#575E71',
+        'outline-variant': '#293041',
+        'success': '#4AE176',
+        'on-success': '#002109',
+        'success-container': '#003915',
+        'on-success-container': '#C5FFC9',
+        'warning': '#FFB95F',
+        'on-warning': '#2A1700',
+        'warning-container': '#472A00',
+        'on-warning-container': '#FFDDB8',
+        'error': '#FF8982',
+        'on-error': '#410004',
+        'error-container': '#68000A',
+        'on-error-container': '#FFDAD7',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Manrope"', 'sans-serif'],
+        'body': ['"Manrope"', 'sans-serif'],
+        'label': ['"Manrope"', 'sans-serif'],
+        'mono': ['"DM Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.75px', fontWeight: '800' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet"/>
+<style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+<style>
+[hidden],.hidden{display:none!important} body{min-height:100vh!important} aside{min-height:100vh!important}
+button:disabled{opacity:.55;cursor:not-allowed} .focusable:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid #C9F36A;outline-offset:2px}
+.code-editor{tab-size:4;min-height:410px;white-space:pre;overflow:auto;line-height:1.6;font-size:13px;font-family:"DM Mono",ui-monospace,monospace}
+.code-editor:focus{outline:1px solid #C9F36A}.notice-error{color:#FFDAD7;background:#68000A;border:1px solid #FF8982}.notice-success{color:#C5FFC9;background:#003915;border:1px solid #4AE176}.notice-info{background:#203245;border:1px solid #575E71;color:#EDF0FF}
+.notice-box{padding:12px 16px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.btn-main{background:#C9F36A;color:#151F00;font-weight:700;border-radius:12px;padding:11px 18px}.btn-alt{background:#203245;color:#EDF0FF;border:1px solid #293041;border-radius:12px;padding:10px 15px}.btn-main:hover:not(:disabled){background:#D8FF80}.btn-alt:hover:not(:disabled){border-color:#C9F36A}
+.card{background:#172235;border:1px solid #293041;border-radius:16px;padding:22px}.meta{font:12px "DM Mono",monospace;color:#A4ABC0}.status-tag{padding:4px 10px;border-radius:999px;font-weight:700;font-size:12px;background:#203245;color:#EDF0FF}.status-valid{background:#003915;color:#C5FFC9}.status-invalid{background:#68000A;color:#FFDAD7}.status-pending{background:#472A00;color:#FFDDB8}
+.filter-active{background:#C9F36A!important;color:#151F00!important}.dialog-backdrop{position:fixed;inset:0;background:#000a;z-index:90;display:flex;align-items:center;justify-content:center;padding:20px}
+.editor-hint{font-size:12px;color:#A4ABC0} .kbd{background:#0D1321;border:1px solid #293041;border-radius:5px;padding:2px 5px;font:12px monospace}
+@media(max-width:700px){.code-editor{min-height:340px}.card{padding:16px}}
+</style></head><body class="bg-background text-on-background font-body min-h-screen flex flex-col lg:flex-row">
+<aside class="w-64 shrink-0 bg-surface border-r border-outline-variant hidden lg:flex flex-col justify-between p-gutter-lg">
+<div class="flex flex-col gap-gutter-xl"><div class="flex items-center gap-2"><div class="w-9 h-9 rounded-md bg-primary text-on-primary flex items-center justify-center"><span class="material-symbols-outlined">swords</span></div><div><strong class="text-title-md">Bot Battle Arena</strong><div class="meta">Competition Arena</div></div></div>
+<nav class="flex flex-col gap-2" aria-label="Navigasi"><a data-page-link="dashboard" href="?page=dashboard" class="nav-link flex items-center gap-2 px-4 py-2.5 rounded-md"><span class="material-symbols-outlined">dashboard</span>Dashboard</a><a data-page-link="bots" href="?page=bots" class="nav-link flex items-center gap-2 px-4 py-2.5 rounded-md"><span class="material-symbols-outlined">smart_toy</span>My Bots</a><a data-page-link="tournament" href="?page=tournament" class="nav-link flex items-center gap-2 px-4 py-2.5 rounded-md"><span class="material-symbols-outlined">emoji_events</span>Tournament</a></nav></div>
+<div class="border-t border-outline-variant pt-4 space-y-3"><div id="auth-user" class="text-sm font-semibold">Belum login</div><div id="auth-details" class="meta break-all">Masuk melalui Cognito</div><div class="flex gap-2 flex-wrap"><button type="button" id="login-button" class="btn-main text-sm">Login Cognito</button><button type="button" id="logout-button" class="btn-alt text-sm hidden">Logout lokal</button></div><button type="button" id="test-auth-button" class="text-xs text-on-surface-variant underline" disabled>Test /auth/me</button><div id="auth-status" class="text-xs text-on-surface-variant" role="status"></div></div>
+</aside><header class="lg:hidden flex items-center justify-between px-4 py-3 bg-surface border-b border-outline-variant sticky top-0 z-30"><strong>⚔️ Bot Battle Arena</strong><button id="mobile-menu-button" type="button" class="btn-alt" aria-expanded="false" aria-controls="mobile-drawer">☰</button></header><nav id="mobile-drawer" hidden class="lg:hidden bg-surface p-4 space-y-3 border-b border-outline-variant"><a class="block" href="?page=dashboard">Dashboard</a><a class="block" href="?page=bots">My Bots</a><a class="block" href="?page=tournament">Tournament</a><button type="button" id="mobile-auth-button" class="btn-alt">Login / Logout</button></nav>
+<main class="flex-1 p-5 lg:p-8 max-w-6xl w-full mx-auto flex flex-col gap-6">
+<section id="view-bots" class="space-y-6" hidden><header class="flex flex-wrap items-center justify-between gap-4"><div><h1 class="text-3xl font-bold">My Bots</h1><p class="text-on-surface-variant mt-1">Kelola bot Python yang terhubung dengan akunmu.</p></div><a class="btn-main inline-flex items-center gap-2" href="?page=upload"><span class="material-symbols-outlined">add_circle</span>Tambah Bot</a></header>
+<div class="card flex flex-wrap justify-between gap-3 items-center"><div class="flex flex-wrap gap-2" id="bot-filters"><button class="btn-alt filter-active" type="button" data-filter="all">Semua (0)</button><button class="btn-alt" type="button" data-filter="VALID">Valid (0)</button><button class="btn-alt" type="button" data-filter="processing">Diproses (0)</button><button class="btn-alt" type="button" data-filter="INVALID">Invalid (0)</button></div><span class="meta">Python .py · Maks. 200 KB</span></div><div class="flex flex-wrap items-center gap-3"><button class="btn-alt" type="button" id="refresh-bots">↻ Muat ulang</button><span id="bots-status" role="status" class="text-sm text-on-surface-variant"></span></div><div id="bots-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div></section>
+<section id="view-upload" hidden class="space-y-6"><header><a href="?page=bots" class="text-on-surface-variant hover:text-primary text-sm">← Kembali ke My Bots</a><h1 class="text-3xl font-bold mt-3">Upload Python Bot</h1><p class="text-on-surface-variant mt-1">Ketik kode atau unggah file .py. Setelah validasi backend berhasil, pertandingan uji melawan bot referensi berjalan otomatis.</p></header>
+<form id="upload-form" class="card space-y-6"><div><label for="bot-name" class="block font-semibold text-sm mb-2">Nama Bot <span class="text-on-surface-variant font-normal">(opsional)</span></label><input id="bot-name" maxlength="40" placeholder="Contoh: GarudaStrike" class="w-full bg-background text-on-surface border border-outline-variant rounded-md px-4 py-3"/><p class="editor-hint mt-2">Jika kosong, nama file atau nama default digunakan.</p></div>
+<div id="drop-zone" class="border-2 border-dashed border-outline-variant hover:border-primary rounded-xl p-5 bg-surface-dim flex flex-col sm:flex-row items-center justify-between gap-4"><div class="flex items-center gap-3"><span class="material-symbols-outlined text-primary text-3xl">cloud_upload</span><div><div class="font-semibold">Upload file .py (opsional)</div><p class="text-sm text-on-surface-variant">Pilih atau tarik file, isinya akan tampil di editor.</p></div></div><div class="flex items-center gap-3"><span class="meta">Maks. 200 KB</span><label for="bot-file" class="btn-alt cursor-pointer inline-block">Pilih .py</label></div><input type="file" accept=".py,text/x-python" id="bot-file" class="sr-only" aria-label="Pilih file Python"/></div>
+<div class="space-y-2"><div class="flex flex-wrap justify-between items-center gap-3"><div class="flex items-center gap-2"><label for="bot-code-editor" class="font-semibold text-sm">Python Bot Code</label><span id="file-badge" class="meta text-primary bg-surface-elevated rounded-full px-2 py-1">bot.py</span></div><div class="flex gap-2 items-center flex-wrap"><span id="code-stats" class="meta"></span><button type="button" id="reset-template" class="btn-alt text-xs">Reset-to-Template</button><button type="button" id="clear-editor" class="btn-alt text-xs">Clear</button></div></div><textarea id="bot-code-editor" spellcheck="false" wrap="off" class="code-editor w-full bg-surface-dim text-on-surface border border-outline-variant rounded-xl p-4 resize-y" aria-label="Editor Python bot"></textarea><p class="editor-hint">Pengecekan browser hanya pemeriksaan awal. Setelah VALID dari backend, satu pertandingan uji otomatis menggunakan AWS Batch. Tekan <span class="kbd">Tab</span> untuk indentasi.</p></div>
+<div class="space-y-2"><h2 class="font-semibold">Pemeriksaan awal</h2><div id="client-checks" class="space-y-1 text-sm"></div></div><div id="upload-progress" hidden class="bg-surface-dim rounded-lg p-4"><div class="flex justify-between text-sm"><span id="upload-phase">Menyiapkan submission...</span><span id="upload-percent">0%</span></div><div class="h-2 bg-surface-elevated rounded-full mt-2 overflow-hidden"><div id="upload-progress-bar" class="h-full bg-primary" style="width:0%"></div></div></div><div id="upload-status" role="status" aria-live="polite" hidden class="notice-box"></div><div id="upload-result" hidden class="notice-box"></div><p id="evaluation-progress-status" role="status" aria-live="polite" class="text-sm text-on-surface-variant"></p><div id="evaluation-report" hidden class="bg-surface-elevated rounded-xl border border-outline-variant p-5" aria-live="polite"></div><div class="flex flex-wrap justify-end gap-3 border-t border-outline-variant pt-5"><a href="?page=bots" class="btn-alt">Kembali</a><button type="submit" id="upload-submit" class="btn-main">Validasi, Simpan &amp; Uji Bot</button></div></form><div class="card"><h2 class="font-semibold mb-2">Kontrak Bot</h2><p class="text-on-surface-variant text-sm mb-2">Bot wajib mendefinisikan fungsi berikut dengan tujuh parameter dalam urutan yang benar:</p><code class="text-primary text-xs break-all">def choose_action(turn, my_lives, my_energy, opponent_lives, opponent_energy, my_action_history, opponent_action_history):</code><p class="text-on-surface-variant text-sm mt-3">Fungsi harus mengembalikan aksi menggunakan <code>return</code>. Contoh bisa dibuka lewat Reset-to-Template.</p></div></section>
+<section id="view-detail" hidden class="space-y-4"><h1 class="text-3xl font-bold">Detail Bot</h1><div class="card"><span class="status-tag">Belum dibuat</span><p class="text-on-surface-variant mt-3">Halaman detail bot akan dikembangkan pada tahap berikutnya.</p><a href="?page=bots" class="btn-alt inline-block mt-4">← My Bots</a></div></section>
+<section id="view-dashboard" hidden class="space-y-4"><h1 class="text-3xl font-bold">Dashboard</h1><div class="card"><span class="status-tag">Belum dibuat</span><p class="text-on-surface-variant mt-3">Halaman Dashboard masih berupa placeholder.</p></div></section>
+<section id="view-tournament" hidden class="space-y-4"><h1 class="text-3xl font-bold">Tournament</h1><div class="card"><span class="status-tag">Belum dibuat</span><p class="text-on-surface-variant mt-3">Halaman Tournament masih berupa placeholder.</p></div></section>
+</main><script src="config.js" defer></script><script src="auth.js" defer></script><script src="app.js" defer></script></body></html>
